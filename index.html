@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LIBAG INTEGRATED SCHOOL</title>
+  <style>
+    /* --- Base Reset & Layout --- */
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { background-color: #fff; font-size: 18px; line-height: 1.7; }
+    header { background-color: #f5f0e6; display: flex; justify-content: space-between; align-items: center; padding: 15px 50px; flex-wrap: wrap; }
+    .logo-container { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .logo-container img { width: 120px; height: auto; }
+    .logo-container h1 { font-size: 40px; font-weight: bold; color: #800000; }
+    .logo-container h1 span { display: block; font-size: 28px; color: #b30000; font-weight: 700; }
+    .login-button { background-color: #e60000; color: white; padding: 12px 24px; border: none; border-radius: 25px; font-size: 18px; font-weight: bold; cursor: pointer; transition: background 0.3s ease, transform 0.2s ease; }
+    .login-button:hover { background-color: #cc0000; transform: scale(1.05); }
+    nav { background-color: #e60000; display: flex; justify-content: center; padding: 15px 0; gap: 40px; flex-wrap: wrap; }
+    .nav-item { color: white; font-weight: bold; font-size: 20px; cursor: pointer; padding: 10px 24px; border-radius: 6px; transition: background 0.3s ease, transform 0.2s ease; }
+    .nav-item:hover { background-color: #cc0000; transform: scale(1.05); }
+    .main-content img { width: 100%; height: auto; }
+    .footer { text-align: center; padding: 15px; font-size: 16px; font-weight: bold; }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 999; padding: 20px; }
+    .form-popup { background-color: white; padding: 25px; border-radius: 12px; width: 340px; box-shadow: 0 0 15px rgba(0,0,0,0.3); position: relative; }
+    .form-popup h2 { margin-bottom: 20px; color: #b30000; text-align: center; font-size: 24px; }
+    .form-popup input, .form-popup button { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 6px; font-size: 16px; }
+    .form-popup input { border: 1px solid #ccc; }
+    .form-popup button { background-color: #b30000; color: white; border: none; font-weight: bold; font-size: 18px; }
+    .form-popup a { display: block; text-align: center; font-size: 16px; color: #b30000; text-decoration: none; cursor: pointer; }
+    .close-btn { position: absolute; top: 10px; right: 15px; font-size: 22px; color: black; cursor: pointer; }
+    .role-btn { background-color: #e60000; color: white; padding: 12px; width: 100%; font-size: 20px; border: none; border-radius: 10px; margin: 10px 0; cursor: pointer; }
+    .role-btn:hover { background-color: #cc0000; }
+    .sidebar { position: fixed; top: 120px; left: 0; width: 220px; background-color: #b30000; color: white; height: 100%; padding: 18px; display: none; transition: transform 0.4s ease, opacity 0.4s ease; transform: translateX(-240px); opacity: 0; box-shadow: 3px 0 8px rgba(0,0,0,0.2); overflow-y: auto; }
+    .sidebar.show { transform: translateX(0); opacity: 1; }
+    .menu-title { font-size: 17px; font-weight: bold; margin: 12px 0; padding: 10px 14px; background: rgba(255,255,255,0.1); border-radius: 6px; cursor: pointer; transition: background 0.3s ease; }
+    .menu-title:hover { background: rgba(255,255,255,0.2); }
+    .menu { list-style: none; padding-left: 10px; }
+    .menu li { margin: 8px 0; cursor: pointer; padding: 8px 14px; border-radius: 6px; font-size: 16px; transition: background 0.3s ease, color 0.3s ease; }
+    .menu li:hover { background-color: #fff; color: #b30000; }
+    .menu li.active { font-weight: bold; background-color: #fff; color: #b30000; }
+    .main-section { margin-left: 240px; padding: 25px; display: none; }
+    .main-section h2 { background-color: #cc0000; color: white; padding: 12px; font-size: 32px; text-align: center; }
+    .bg-image { width: 100%; max-height: 250px; object-fit: cover; margin: 15px 0; }
+    .content-section { background-color: rgba(255,255,255,0.95); padding: 22px; font-size: 18px; line-height: 1.8; }
+    .main-section > div { opacity: 0; transition: opacity 0.5s ease; display: none; }
+    .main-section > div.active { display: block; opacity: 1; }
+    .dashboard-btn { display: block; padding: 12px 18px; background-color: #b30000; color: #fff; border-radius: 8px; font-weight: bold; text-align: center; cursor: pointer; margin-bottom: 18px; font-size: 18px; transition: background 0.3s ease, transform 0.2s ease; }
+    .dashboard-btn:hover { background-color: #ff1a1a; transform: scale(1.05); }
+    .slideshow-container { position: relative; max-width: 100%; margin: auto; overflow: hidden; }
+    .slide-img { width: 100%; display: block; }
+    .prev, .next { position: absolute; top: 50%; padding: 6px 12px; margin-top: -22px; color: #b30000; background: rgba(255,255,255,0.7); border-radius: 50%; cursor: pointer; user-select: none; font-size: 32px; }
+    .prev { left: 10px; }
+    .next { right: 10px; }
+
+    /* Bold text for the requested sections */
+    #history .content-section,
+    #vision .content-section,
+    #mission .content-section,
+    #core-values .content-section,
+    #policies .content-section {
+      font-weight: 200;
+    }
+
+    @media (max-width: 768px) {
+      header { flex-direction: column; align-items: flex-start; padding: 15px 25px; }
+      .logo-container h1 { font-size: 28px; }
+      .logo-container h1 span { font-size: 20px; }
+      .login-button { align-self: center; margin-top: 10px; }
+      .sidebar { width: 200px; top: 100px; }
+      .main-section { margin-left: 0; padding: 15px; }
+      nav { gap: 20px; padding: 10px 0; }
+      .nav-item { font-size: 18px; padding: 8px 16px; }
+      .main-section h2 { font-size: 26px; }
+    }
+    @media (max-width: 480px) {
+      .logo-container img { width: 80px; }
+      .logo-container h1 { font-size: 22px; }
+      .logo-container h1 span { font-size: 16px; }
+      .login-button { font-size: 16px; padding: 10px 18px; }
+      .nav-item { font-size: 16px; }
+      .content-section { font-size: 16px; padding: 15px; }
+      .form-popup { width: 90%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo-container">
+      <img src="libaglogo.png" alt="DepEd Logo">
+      <h1>LIBAG <span>INTEGRATED SCHOOL</span></h1>
+    </div>
+    <button class="login-button" onclick="toggleLogin()">LOGIN</button>
+  </header>
+  <nav>
+    <div class="nav-item" onclick="openSchoolInfo()">SCHOOL'S INFORMATION</div>
+    <div class="nav-item" onclick="openTeachingStaff()">TEACHING STAFF</div>
+  </nav>
+  <div class="main-content" id="defaultContent">
+    <div class="slideshow-container">
+      <img class="slide-img" src="school.png" alt="School Photo" style="width:100%; display:block;">
+      <img class="slide-img" src="group2.png" alt="School Photo 2" style="width:100%; display:none;">
+      <img class="slide-img" src="group.png" alt="School Photo 3" style="width:100%; display:none;">
+      <img class="slide-img" src="school4.png" alt="School Photo 4" style="width:100%; display:none;">
+      <a class="prev" onclick="plusSlides(-1)">&#10094;</a>
+      <a class="next" onclick="plusSlides(1)">&#10095;</a>
+    </div>
+  </div>
+  <div class="sidebar" id="sidebar">
+    <div class="dashboard-btn" onclick="goDashboard()">HOME</div>
+    <div class="menu-title" onclick="toggleDropdown('school-info')">SCHOOL'S INFORMATION ▾</div>
+    <ul class="menu" id="school-info" style="display: none;">
+      <li onclick="showContent('history', this)">History</li>
+      <li onclick="showContent('vision', this)">Vision</li>
+      <li onclick="showContent('mission', this)">Mission</li>
+      <li onclick="showContent('core-values', this)">Core Values</li>
+      <li onclick="showContent('policies', this)">Policies</li>
+    </ul>
+    <div class="menu-title" onclick="toggleDropdown('teaching-staff')">TEACHING STAFF ▾</div>
+    <ul class="menu" id="teaching-staff" style="display: none;">
+      <li onclick="showContent('faculty-list', this)">Faculty List</li>
+    </ul>
+  </div>
+  <!-- Main Section: Only edit/add content inside these divs -->
+  <div class="main-section" id="mainSection">
+    <!-- HISTORY -->
+    <div id="history" class="section active">
+      <h2>HISTORY</h2>
+      <img src="school.png" class="bg-image" alt="School Image" />
+      <div class="content-section" style="text-align: center; line-height: 1.8; font-size: 25px; letter-spacing: 0.3px; max-width: 900px; margin: 0 auto;">
+        <p>Libag Integrated School is one of the biggest non-central schools in Tuguegarao East District. It is at the northernmost part of Libag Norte along Maharlika Highway with an area of seventeen thousand two hundred eighty-two (17,282) square meters. Such land was donated by a kind-hearted couple who were alleged as relatives to the family of the late Francisco Decena.</p>
+        <p>Unfortunately, the said couple was childless, the lot was abandoned after their death. The land then was declared as public land. Until the municipal government of Tuguegarao found the necessity of putting up a school in the eastern part of Tuguegarao. Thus, the first primary school was established in 1910 which catered Grades I and II and continued the remaining elementary years at West Central School. The first American Superintendent then was Supt. John Henry M. Manning Butler. Libag being the first primary school in the eastern part of Tuguegarao catered learners of several barangays from Namabbalan to Larion Alto.</p>
+        <p>As expected soon there will be growth in enrollment. Primary schools grew into a complete elementary school. Filipinos value education much; when most of the pupils who finished Grades I and II could not afford to continue to Tuguegarao West Central School saw the need for establishing a complete elementary school which eventually materialized. Its first Filipino school principal was Mr. Apolonio Magora in 1945 during the Japanese Occupation.</p>
+        <p>The school has also been confronted with some challenges when a tenant named Luciano Talosig was ejected to till the rice field at the back part of the school buildings to prohibit its conversion into an oval for sports facilities during the incumbency of the late Governor Rodolfo Aguinaldo. Talosig refused to be ejected since he was aware that it was public land. He accused the principal Mr. Silverio Butay, Mrs. Julian Ugaddan and Mr. Juan Ventura and filed the case at the Department of Agrarian Reform (DAR) Region II. This prompted Mrs. Juliana Ugaddan to verify the document to the Bureau of Land Management, Manila. Mr. Butay was in the age of retiring and was not able to finish the work due to his early retirement as the issue may affect his status. The next school principal carried the burden to continue the work and applied for a presidential proclamation from the Department of Environment and Natural Resources Regional (DENR) Office II. The said office provided a list of required documents for compliance. When the documents were completed, they were submitted to DENR, the office advised the school officials to Land Registration Authority Region II. The Land Registration Authority validated who owned the land. The school lot title was named after the Municipality of Tuguegarao. A court order with entry number 581060-1 was executed in favor of the principal Victor M. Paddayuman on September 11, 2008, at 9:55 am.</p>
+        <p><strong>Source:</strong> Mrs. Juliana Decena Ugaddan, heir of the late Epifanio Decena — a retired Master Teacher II of Libag Elementary School.</p>
+        <p>After having solved and claimed the title of the land, the school continues making its name in the implementation of basic education. It has achieved many recognitions and awards from prestigious institutions and mandated searches in all levels...</p>
+      </div>
+    </div>
+    <!-- VISION -->
+    <div id="vision" class="section">
+      <h2>VISION</h2>
+      <img src="school.png" class="bg-image" alt="Vision Image" />
+      <div class="content-section" style="text-align: center; line-height: 1.8; font-size: 25px; letter-spacing: 0.3px; max-width: 900px; margin: 0 auto; white-space: pre-line;">
+        We dream of Filipinos
+        who passionately love their country
+        and whose values and competencies
+        enable them to realize their full potential
+        and contribute meaningfully to building the nation.
+
+        As a learner-centered public institution,
+        the Department of Education
+        continuously improves itself
+        to better serve its stakeholders
+        through innovative practices
+        and responsive interventions.
+      </div>
+    </div>
+    <!-- MISSION -->
+    <div id="mission" class="section">
+      <h2>MISSION</h2>
+      <img src="school.png" class="bg-image" alt="Mission Image" />
+      <div class="content-section" style="text-align: center; line-height: 1.8; font-size: 25px; letter-spacing: 0.3px; max-width: 1000px; margin: 0 auto; white-space: pre-line;">
+        To protect and promote the right of every Filipino to quality, equitable, culture-based, and complete basic education where:
+        
+        Students learn in a child-friendly, gender-sensitive, safe, and motivating environment.
+        Teachers facilitate learning and constantly nurture every learner.
+        Administrators and staff ensure an enabling and supportive environment for effective learning to happen.
+        Family, community, and other stakeholders are actively engaged and share responsibility for developing life-long learners.
+      </div>
+    </div>
+    <!-- CORE VALUES -->
+    <div id="core-values" class="section">
+      <h2>CORE VALUES</h2>
+      <img src="school.png" class="bg-image" alt="Core Values Image" />
+      <div class="content-section" style="text-align: center; font-weight: 100; line-height: 1.5; font-size: 45px; letter-spacing: 0.3px; max-width: 1000px; margin: 0 auto;">
+        Maka-Diyos<br>Maka-tao<br>Makakalikasan<br>Makabansa
+      </div>
+    </div>
+    <!-- POLICIES -->
+    <div id="policies" class="section">
+      <h2>POLICIES</h2>
+      <img src="warning.png" class="bg-image" alt="Policies Image" />
+      <div class="content-section" style="text-align: center; line-height: 1.8; font-size: 16px; letter-spacing: 0.3px; max-width: 900px; margin: 0 auto;">
+        <span style="font-weight:bold; color:black;">Okay. You got us!</span><br>
+        We apologize for the inconvenience, but this webpage is currently under development.<br>
+        Our team is working diligently to provide you with accurate and valuable information.<br>
+        Please check back soon for updates.<br>
+        Thank you for your patience and understanding.
+      </div>
+    </div>
+    <!-- OBJECTIVES -->
+    <div id="objectives" class="section">
+      <h2>OBJECTIVES</h2>
+      <img src="school.png" class="bg-image" alt="Objectives Image" />
+      <div class="content-section" style="text-align: center; line-height: 1.8; font-size: 16px; letter-spacing: 0.3px; max-width: 900px; margin: 0 auto;">
+        Today, LIBAG INTEGRATED SCHOOL stands as a testament to perseverance, unity, and dedication to lifelong learning.
+      </div>
+    </div>
+    <!-- FACULTY LIST -->
+    <div id="faculty-list" class="section">
+      <h2>FACULTY LIST</h2>
+      <img src="warning.png" class="bg-image" alt="Faculty Image" />
+      <div class="content-section" style="text-align: center; line-height: 1.8; font-size: 16px; letter-spacing: 0.3px; max-width: 900px; margin: 0 auto;">
+        <span style="font-weight:bold; color:black;">Okay. You got us!</span><br>
+        We apologize for the inconvenience, but this webpage is currently under development.<br>
+        Our team is working diligently to provide you with accurate and valuable information.<br>
+        Please check back soon for updates.<br>
+        Thank you for your patience and understanding.
+      </div>
+    </div>
+  </div>
+  <footer class="footer">
+    © 2025 LIBAG INTEGRATED SCHOOL. ALL RIGHTS RESERVED.
+  </footer>
+  <!-- Login/Role Selection Popups -->
+  <div class="overlay" id="roleSelection">
+    <div class="form-popup" style="text-align:center;">
+      <img src="libaglogo.png" alt="Logo" style="width:120px; margin-bottom:15px;">
+      <h2 style="color:#b30000;">Select Role</h2>
+      <button class="role-btn" onclick="selectRole('admin')">Admin</button>
+      <button class="role-btn" onclick="selectRole('teacher')">User</button>
+      <span class="close-btn" onclick="closeAllLoginPopups()">✕</span>
+    </div>
+  </div>
+  <div class="overlay" id="loginForm">
+    <div class="form-popup">
+      <h2>Login</h2>
+      <input type="text" id="username" placeholder="Username" />
+      <div style="position: relative;">
+        <input type="password" id="password" placeholder="Password" required style="padding-right: 35px;">
+        <span id="togglePasswordBtn" onclick="togglePassword(this)"
+              style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 18px;"
+              aria-label="Show password">👁️</span>
+      </div>
+      <button type="button" onclick="doLogin()">Login</button>
+      <a onclick="toggleForgot()">Forgot Password?</a>
+      <span class="close-btn" onclick="closeAllLoginPopups()">✕</span>
+    </div>
+  </div>
+  <div class="overlay" id="forgotForm">
+    <div class="form-popup">
+      <h2>Forgot Password</h2>
+      <input type="email" id="forgotEmail" placeholder="Enter Email Address" />
+      <button type="submit" onclick="submitForgot()">Continue</button>
+      <a onclick="toggleLogin()">Back to Login</a>
+      <span class="close-btn" onclick="closeAllLoginPopups()">✕</span>
+    </div>
+  </div>
+  <div class="overlay" id="newPasswordForm">
+    <div class="form-popup">
+      <h2>New Password</h2>
+      <input type="password" placeholder="Create New Password" />
+      <input type="password" placeholder="Confirm your Password" />
+      <button type="submit">Continue</button>
+      <span class="close-btn" onclick="toggleNewPassword()">✕</span>
+    </div>
+  </div>
+  <script>
+    // Only edit/add logic below this line for navigation, login, and slideshow
+    let selectedRole = '';
+    function toggleLogin() {
+      document.getElementById('roleSelection').style.display = 'flex';
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('forgotForm').style.display = 'none';
+      document.getElementById('newPasswordForm').style.display = 'none';
+    }
+    function selectRole(role) {
+      selectedRole = role;
+      document.getElementById('roleSelection').style.display = 'none';
+      document.getElementById('loginForm').style.display = 'flex';
+    }
+    function toggleForgot() {
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('forgotForm').style.display = 'flex';
+    }
+    function showNewPassword() {
+      document.getElementById('forgotForm').style.display = 'none';
+      document.getElementById('newPasswordForm').style.display = 'flex';
+    }
+    function toggleNewPassword() {
+      document.getElementById('newPasswordForm').style.display = 'none';
+    }
+    function closeAllLoginPopups() {
+      document.getElementById('roleSelection').style.display = 'none';
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('forgotForm').style.display = 'none';
+      document.getElementById('newPasswordForm').style.display = 'none';
+    }
+    function doLogin() {
+      const uname = document.getElementById("username").value.trim();
+      const pword = document.getElementById("password").value.trim();
+      const users = [
+        { username: "admin", password: "admin123", role: "admin" },
+        { username: "teacher_kinder", password: "kinder123", role: "teacher", grade: "Kinder" },
+        { username: "teacher_g1", password: "g1pass", role: "teacher", grade: "Grade 1" },
+        { username: "teacher_g2", password: "g2pass", role: "teacher", grade: "Grade 2" },
+        { username: "teacher_g3", password: "g3pass", role: "teacher", grade: "Grade 3" },
+        { username: "teacher_g4", password: "g4pass", role: "teacher", grade: "Grade 4" },
+        { username: "teacher_g5", password: "g5pass", role: "teacher", grade: "Grade 5" },
+        { username: "teacher_g6", password: "g6pass", role: "teacher", grade: "Grade 6" },
+        { username: "teacher_g7", password: "g7pass", role: "teacher", grade: "Grade 7" },
+        { username: "teacher_g8", password: "g8pass", role: "teacher", grade: "Grade 8" },
+        { username: "teacher_g9", password: "g9pass", role: "teacher", grade: "Grade 9" },
+        { username: "teacher_g10", password: "g10pass", role: "teacher", grade: "Grade 10" }
+      ];
+      const user = users.find(u => u.username === uname && u.password === pword);
+      if (!user) {
+        alert("Invalid credentials!");
+        return;
+      }
+      localStorage.setItem("role", user.role);
+      localStorage.setItem("grade", user.grade || "");
+      if (user.role === "admin") {
+        window.location.href = "admin.html";
+      } else {
+        window.location.href = "teacher.html";
+      }
+    }
+    function showSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      sidebar.classList.add('show');
+      sidebar.style.display = 'block';
+      document.getElementById('mainSection').style.display = 'block';
+      document.getElementById('defaultContent').style.display = 'none';
+      document.getElementById('school-info').style.display = 'none';
+      document.getElementById('teaching-staff').style.display = 'none';
+    }
+    function hideSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      sidebar.classList.remove('show');
+      setTimeout(() => { sidebar.style.display = 'none'; }, 400);
+      document.getElementById('mainSection').style.display = 'none';
+      document.getElementById('defaultContent').style.display = 'block';
+      document.querySelector('nav').style.display = 'flex';
+    }
+    function goDashboard() { hideSidebar(); }
+    function toggleDropdown(id) {
+      document.getElementById('school-info').style.display = 'none';
+      document.getElementById('teaching-staff').style.display = 'none';
+      document.getElementById(id).style.display = 'block';
+    }
+    function showContent(id, item) {
+      const sections = ['history','vision','mission','core-values','policies','objectives','faculty-list'];
+      sections.forEach(sec => document.getElementById(sec).classList.remove("active"));
+      const target = document.getElementById(id);
+      target.classList.add("active");
+      document.querySelectorAll(".menu li").forEach(li => li.classList.remove("active"));
+      if (item) item.classList.add("active");
+    }
+    function openSchoolInfo() {
+      showSidebar();
+      document.getElementById('school-info').style.display = 'block';
+      document.getElementById('teaching-staff').style.display = 'none';
+      document.querySelector('nav').style.display = 'none';
+    }
+    function openTeachingStaff() {
+      showSidebar();
+      document.getElementById('teaching-staff').style.display = 'block';
+      document.getElementById('school-info').style.display = 'none';
+      document.querySelector('nav').style.display = 'none';
+    }
+    // Slideshow logic
+    let slideIndex = 0;
+    showSlides(slideIndex);
+    function plusSlides(n) { showSlides(slideIndex += n); }
+    function showSlides(n) {
+      const slides = document.querySelectorAll('.slide-img');
+      if (slides.length === 0) return;
+      if (n >= slides.length) slideIndex = 0;
+      if (n < 0) slideIndex = slides.length - 1;
+      slides.forEach((img, i) => img.style.display = (i === slideIndex ? 'block' : 'none'));
+    }
+    setInterval(() => { plusSlides(1); }, 5000);
+
+    // Toggle password visibility (button passed as `this`)
+    function togglePassword(btn) {
+      const passwordInput = document.getElementById("password");
+      if (!passwordInput || !btn) return;
+
+      if (passwordInput.type === "password") {
+        passwordInput.type = "text";
+        btn.textContent = "🙈"; // Hide icon when visible
+        btn.setAttribute("aria-label", "Hide password");
+      } else {
+        passwordInput.type = "password";
+        btn.textContent = "👁️"; // Eye icon when hidden
+        btn.setAttribute("aria-label", "Show password");
+      }
+    }
+
+    function submitForgot() {
+      const emailEl = document.getElementById('forgotEmail');
+      const email = emailEl ? emailEl.value.trim() : '';
+      if (!email) {
+        alert('Please enter an email address.');
+        return;
+      }
+      // optional: simple format check
+      // if (!/^\S+@\S+\.\S+$/.test(email)) { alert('Please enter a valid email address.'); return; }
+      showNewPassword();
+    }
+  </script>
+</body>
+</html>

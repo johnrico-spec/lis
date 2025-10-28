@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard</title>
+  <!-- SheetJS for Excel export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { display: flex; min-height: 100vh; background: #f9f9f9; color: #111; }
+    .sidebar { width: 240px; background-color: #e41111; color: white; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
+    .sidebar h2 { margin-bottom: 16px; font-size: 20px; text-align: center; letter-spacing: .5px; }
+    .sidebar label { font-size: 13px; display: block; margin: 10px 0 6px; opacity: .9; }
+    .sidebar select { width: 100%; padding: 8px; border-radius: 6px; border: none; margin-bottom: 12px; outline: none; }
+    .sidebar a { color: white; text-decoration: none; margin: 8px 0; display: block; padding: 10px; border-radius: 8px; transition: background .15s ease; }
+    .sidebar a:hover { background-color: #b50d0d; }
+    .logout-btn { margin-top: 20px; padding: 12px; background: #111; color: #fff; text-align: center; border-radius: 10px; cursor: pointer; text-decoration: none; font-weight: 600; }
+    .logout-btn:hover { background: #000; }
+    .main { flex: 1; padding: 22px; max-width: calc(100vw - 240px); }
+    h2 { margin-bottom: 14px; font-size: 22px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; background: #fff; border-radius: 12px; overflow: hidden; }
+    th, td { border: 1px solid #e1e1e1; padding: 10px; text-align: center; vertical-align: middle; }
+    th { background: #f3f3f3; font-weight: 700; }
+    button { margin: 6px; padding: 8px 14px; cursor: pointer; border: none; background: #e41111; color: #fff; border-radius: 8px; font-weight: 600; }
+    button:hover { background: #b50d0d; }
+    .delete-btn { background: #444; }
+    .delete-btn:hover { background: #000; }
+    input[type="time"] { width: 110px; padding: 4px; }
+    .stats-box { border: 1px solid #e6e6e6; background: #fff; padding: 14px; border-radius: 12px; width: 280px; margin-top: 10px; }
+    .stats-box h3 { margin-bottom: 8px; font-size: 18px; text-align: center; }
+    .stats-box p { font-size: 15px; margin: 4px 0; }
+    .search-bar, .global-search { margin-bottom: 12px; padding: 10px; width: 320px; border: 1px solid #d8d8d8; border-radius: 8px; outline: none; }
+    .search-bar:focus, .global-search:focus { border-color: #e41111; box-shadow: 0 0 0 3px rgba(228,17,17,.15); }
+    .form-header { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0 12px; }
+    .header-span { display: inline-block; padding: 6px 8px; border: 1px solid #ccc; border-radius: 8px; min-height: 34px; min-width: 140px; background: #fff; }
+    #nutritionTable th, #nutritionTable td { padding: 10px; }
+    /* Global search results */
+    #globalResults { margin-top: 8px; }
+    #globalResults h3 { margin-bottom: 6px; }
+    #globalResults ul { list-style: none; }
+    #globalResults li { padding: 8px 10px; background: #fff; border: 1px solid #eee; margin-bottom: 6px; border-radius: 8px; }
+    #globalResults li:hover { background: #f5f5f5; }
+    mark { background: #fffa8b; padding: 0 2px; border-radius: 2px; }
+    /* Top action bar */
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 16px; }
+    .ghost { background: #fff; color: #e41111; border: 1px solid #e41111; }
+    .ghost:hover { background: #ffecec; }
+
+    /* small styling for multi-name inputs and bmi display */
+    .name-inputs { display:flex; gap:6px; justify-content:center; }
+    .name-inputs input { width: 30%; padding:6px; border-radius:6px; border:1px solid #ccc; }
+    .bmi-display { display:block; margin-top:6px; font-size:13px; color:#333; }
+    .small-input { width: 100px; padding:6px; border-radius:6px; border:1px solid #ccc; }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <div>
+      <h2>Admin</h2>
+      <label>📘 Select Grade:</label>
+      <select id="gradeSelect" onchange="changeGrade()">
+        <option>Kinder</option>
+        <option>Grade 1</option>
+        <option>Grade 2</option>
+        <option>Grade 3</option>
+        <option>Grade 4</option>
+        <option>Grade 5</option>
+        <option>Grade 6</option>
+        <option>Grade 7</option>
+        <option>Grade 8</option>
+        <option>Grade 9</option>
+        <option>Grade 10</option>
+      </select>
+
+      <label>📕 Select Section:</label>
+      <select id="sectionSelect" onchange="changeSection()"></select>
+
+      <a href="#" onclick="showSection('schedule')">📅 Schedule</a>
+      <a href="#" onclick="showSection('students')">👨‍🎓 Students</a>
+      <a href="#" onclick="showSection('nutrition')">🥗 Nutritional Status</a>
+    </div>
+    <a href="index.html" class="logout-btn">🚪 Logout</a>
+  </div>
+
+  <div class="main">
+    <!-- 🔍 Global Search -->
+    <input type="text" id="globalSearch" class="global-search" placeholder="🔎 Search all students..." oninput="debouncedGlobalSearch()">
+    <div id="globalResults"></div>
+
+    <!-- Schedule Section -->
+    <div id="scheduleSection" class="section">
+      <h2 id="gradeTitle"></h2>
+      <div class="top-actions">
+        <button class="ghost" onclick="addRow()">➕ Add Time</button>
+        <button onclick="saveSchedule()">💾 Save Schedule</button>
+        <button class="ghost" onclick="clearSchedule()">🧹 Clear</button>
+      </div>
+      <table id="scheduleTable">
+        <thead>
+          <tr>
+            <th>TIME</th>
+            <th>MONDAY</th>
+            <th>TUESDAY</th>
+            <th>WEDNESDAY</th>
+            <th>THURSDAY</th>
+            <th>FRIDAY</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Students Section -->
+    <div id="studentsSection" class="section" style="display:none;">
+      <h2>Students List</h2>
+      <input type="text" id="studentSearch" class="search-bar" placeholder="Search by Name or LRN" oninput="filterStudents()">
+      <table id="studentsTable">
+        <thead>
+          <tr>
+            <th>Name</th><th>LRN</th><th>Gender</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="stats-box">
+        <h3>Statistics</h3>
+        <p id="studentStats">MALE: 0 | FEMALE: 0 | TOTAL: 0</p>
+      </div>
+    </div>
+
+    <!-- Nutritional Status Section layout for admin.html (shared with teacher.html) -->
+    <div id="nutritionSection" class="section" style="display:none;">
+      <h2>NUTRITIONAL STATUS – Baseline</h2>
+      <div class="form-header">
+        <div><label>Grade & Section: </label><span contenteditable="true" class="header-span" id="hdrGrade"></span></div>
+        <div><label>Date Accomplished: </label><span contenteditable="true" class="header-span" id="hdrDate"></span></div>
+        <div><label>Name of Adviser: </label><span contenteditable="true" class="header-span" id="hdrAdviser"></span></div>
+      </div>
+      <div class="top-actions">
+        <button onclick="saveNutritionToExcel()">💾 Save to Excel</button>
+        <button class="ghost" onclick="resetNutritionRows()">🧹 Clear Rows</button>
+        <button onclick="manualSaveNutritionList()">💾 Save Nutrition List</button>
+        <button class="ghost" onclick="editSavedNutrition()">✏️ Edit Saved</button>
+      </div>
+      <!-- Replace the table header -->
+      <table id="nutritionTable">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>LRN</th>
+            <th>Name of Student<br/>(Family, Given, Middle)</th>
+            <th>Sex<br>(M/F)</th>
+            <th>Birthdate<br>(mm/dd/yy)</th>
+            <th>Age</th>
+            <th>Weight<br>(kg)</th>
+            <th>Height<br>(cm)</th>
+            <th>BMI</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // ---------- STATE ----------
+    let currentGrade = "Kinder";
+    let currentSection = "";
+    let currentStudents = [];
+    const grades = ["Kinder","Grade 1","Grade 2","Grade 3","Grade 4","Grade 5","Grade 6","Grade 7","Grade 8","Grade 9","Grade 10"];
+
+    // Utility: localStorage key
+    const getKey = (base) => `${base}_${currentGrade}_${currentSection}`;
+
+    // ---------- SECTION NAV ----------
+    function showSection(section) {
+      document.getElementById("scheduleSection").style.display = (section === 'schedule') ? 'block' : 'none';
+      document.getElementById("studentsSection").style.display = (section === 'students') ? 'block' : 'none';
+      document.getElementById("nutritionSection").style.display = (section === 'nutrition') ? 'block' : 'none';
+    }
+
+    // ---------- GRADE + SECTION MGMT ----------
+    function loadSections() {
+      let sections = JSON.parse(localStorage.getItem(`sections_${currentGrade}`) || "[]");
+      const select = document.getElementById("sectionSelect");
+      select.innerHTML = "";
+      if (sections.length === 0) {
+        sections = ["Section A"];
+        localStorage.setItem(`sections_${currentGrade}`, JSON.stringify(sections));
+      }
+      sections.forEach(sec => {
+        const opt = document.createElement("option");
+        opt.value = sec; opt.textContent = sec; select.appendChild(opt);
+      });
+      currentSection = select.value || sections[0];
+    }
+
+    function changeGrade() {
+      currentGrade = document.getElementById("gradeSelect").value;
+      loadSections();
+      updateTitles();
+      loadSchedule();
+      loadStudents();
+      autoLoadNutrition();
+    }
+
+    function changeSection() {
+      currentSection = document.getElementById("sectionSelect").value;
+      updateTitles();
+      loadSchedule();
+      loadStudents();
+      autoLoadNutrition();
+    }
+
+    function updateTitles() {
+      document.getElementById("gradeTitle").textContent = `${currentGrade} - ${currentSection} Schedule`;
+      // Pre-fill nutrition header grade/section for convenience
+      document.getElementById("hdrGrade").innerText = `${currentGrade} - ${currentSection}`;
+    }
+
+    // ---------- SCHEDULE ----------
+    function addRow() {
+      const tbody = document.querySelector("#scheduleTable tbody");
+      const row = tbody.insertRow();
+      const timeCell = row.insertCell();
+      timeCell.innerHTML = `<input type="time" class="start-time"> - <input type="time" class="end-time">`;
+      for (let i = 1; i < 6; i++) {
+        const cell = row.insertCell();
+        cell.contentEditable = true; cell.dataset.editable = 'true';
+      }
+      const actionCell = row.insertCell();
+      actionCell.innerHTML = `<button class="delete-btn" onclick="deleteRow(this)">🗑 Delete</button>`;
+    }
+
+    // Schedule row delete confirmation
+    function deleteRow(btn) {
+      if (!confirm("⚠️ Are you sure you want to delete this schedule row?")) return;
+      const row = btn.closest('tr');
+      row.remove();
+      saveSchedule();
+    }
+
+    function clearSchedule() {
+      if (!confirm("⚠️ This will clear the entire schedule. Continue?")) return;
+      document.querySelector("#scheduleTable tbody").innerHTML = "";
+      saveSchedule();
+    }
+
+    function saveSchedule() {
+      const rows = document.querySelectorAll("#scheduleTable tbody tr");
+      const data = [];
+      rows.forEach(r => {
+        const rowData = [];
+        const start = r.querySelector(".start-time")?.value || "";
+        const end = r.querySelector(".end-time")?.value || "";
+        rowData.push(`${start} - ${end}`);
+        const tds = r.querySelectorAll("td");
+        for (let i = 1; i < 6; i++) rowData.push((tds[i]?.textContent || '').trim());
+        data.push(rowData);
+      });
+      localStorage.setItem(getKey("schedule"), JSON.stringify(data));
+    }
+
+    function loadSchedule() {
+      const data = JSON.parse(localStorage.getItem(getKey("schedule")) || "[]");
+      const tbody = document.querySelector("#scheduleTable tbody");
+      tbody.innerHTML = "";
+      if (data.length === 0) return;
+      data.forEach(rowData => {
+        const row = tbody.insertRow();
+        const timeCell = row.insertCell();
+        const times = (rowData[0] || '').split(" - ");
+        timeCell.innerHTML = `<input type="time" class="start-time" value="${times[0] || ''}"> - <input type="time" class="end-time" value="${times[1] || ''}">`;
+        for (let i = 1; i < 6; i++) {
+          const cell = row.insertCell();
+          cell.textContent = rowData[i] || "";
+          cell.contentEditable = true; cell.dataset.editable = 'true';
+        }
+        const actionCell = row.insertCell();
+        actionCell.innerHTML = `<button class="delete-btn" onclick="deleteRow(this)">🗑 Delete</button>`;
+      });
+    }
+
+    // ---------- STUDENTS ----------
+    function loadStudents() {
+      currentStudents = JSON.parse(localStorage.getItem(getKey("students")) || "[]");
+      renderStudents(currentStudents);
+    }
+
+    function renderStudents(data) {
+      const tbody = document.querySelector("#studentsTable tbody");
+      tbody.innerHTML = "";
+      if (data.length === 0) {
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 4; cell.textContent = "No students yet.";
+      } else {
+        data.forEach(stu => {
+          const row = tbody.insertRow();
+          row.insertCell(0).textContent = stu.name || '';
+          row.insertCell(1).textContent = stu.lrn || '';
+          row.insertCell(2).textContent = stu.gender || '';
+
+          // Action cell
+          const actionCell = row.insertCell(3);
+
+          // View Grades button
+          const viewBtn = document.createElement("button");
+          viewBtn.textContent = "📄 View Grades";
+          viewBtn.onclick = () => {
+            // Save student info to localStorage for reportc.html to use
+            localStorage.setItem("reportc_student_name", stu.name || "");
+            localStorage.setItem("reportc_student_lrn", stu.lrn || "");
+            localStorage.setItem("reportc_student_sex", stu.gender || "");
+            window.open("reportc.html", "_blank");
+          };
+          actionCell.appendChild(viewBtn);
+        });
+      }
+      updateStudentStats(data);
+    }
+
+    function updateStudentStats(data) {
+      const male = data.filter(s => s.gender === "Male").length;
+      const female = data.filter(s => s.gender === "Female").length;
+      const total = data.length;
+      document.getElementById("studentStats").textContent = `MALE: ${male} | FEMALE: ${female} | TOTAL: ${total}`;
+    }
+
+    function filterStudents() {
+      const q = document.getElementById("studentSearch").value.trim().toLowerCase();
+      if (!q) return renderStudents(currentStudents);
+      const filtered = currentStudents.filter(s => (s.name||'').toLowerCase().includes(q) || (s.lrn||'').toLowerCase().includes(q));
+      renderStudents(filtered);
+    }
+
+    // ---------- GLOBAL SEARCH (all grades/sections) ----------
+    function globalStudentSearch() {
+      const query = document.getElementById("globalSearch").value.trim().toLowerCase();
+      const resultsDiv = document.getElementById("globalResults");
+      resultsDiv.innerHTML = "";
+      if (!query) return;
+
+      const results = [];
+      grades.forEach(grade => {
+        const sections = JSON.parse(localStorage.getItem(`sections_${grade}`) || "[]");
+        sections.forEach(section => {
+          const students = JSON.parse(localStorage.getItem(`students_${grade}_${section}`) || "[]");
+          students.forEach(st => {
+            const name = (st.name || '');
+            const lrn = (st.lrn || '');
+            const nameMatch = name.toLowerCase().includes(query);
+            const lrnMatch = lrn.toLowerCase().includes(query);
+            if (nameMatch || lrnMatch) {
+              const highlightedName = name.replace(new RegExp(query, 'gi'), m => `<mark>${m}</mark>`);
+              const highlightedLRN = lrn.replace(new RegExp(query, 'gi'), m => `<mark>${m}</mark>`);
+              results.push({ name: highlightedName, lrn: highlightedLRN, grade, section });
+            }
+          });
+        });
+      });
+
+      if (results.length === 0) {
+        resultsDiv.innerHTML = "<p>No results found.</p>";
+        return;
+      }
+
+      let html = "<h3>Search Results:</h3><ul>";
+      results.forEach(r => {
+        const g = r.grade.replace(/'/g, "\'");
+        const s = r.section.replace(/'/g, "\'");
+        html += `<li style="cursor:pointer;" onclick="openStudentSection('${g}','${s}')"><b>${r.name}</b> — LRN: ${r.lrn} — ${r.grade} / ${r.section}</li>`;
+      });
+      html += "</ul>";
+      resultsDiv.innerHTML = html;
+    }
+
+    // Debounce helper for global search
+    let _gsTO;
+    function debouncedGlobalSearch() {
+      clearTimeout(_gsTO);
+      _gsTO = setTimeout(globalStudentSearch, 150);
+    }
+
+    // Jump to a grade/section and open Students tab
+    function openStudentSection(grade, section) {
+      document.getElementById("gradeSelect").value = grade;
+      currentGrade = grade;
+      loadSections();
+      document.getElementById("sectionSelect").value = section;
+      currentSection = section;
+      updateTitles();
+      loadStudents();
+      showSection('students');
+    }
+
+    // ---------- NUTRITION ----------
+    const nutritionTableBody = document.querySelector("#nutritionTable tbody");
+
+    // Helper: sanitize name input to letters and spaces only
+    function sanitizeNameInput(el) {
+      const cleaned = el.value.replace(/[^A-Za-z\s]/g, '');
+      if (el.value !== cleaned) {
+        el.value = cleaned;
+      }
+    }
+
+    // Helper: LRN input - allow only digits and limit to 12
+    function sanitizeLRNInput(el) {
+      const cleaned = el.value.replace(/\D/g, '').slice(0, 12);
+      if (el.value !== cleaned) el.value = cleaned;
+    }
+    function validateLRNOnBlur(el) {
+      const value = el.value.trim();
+      if (value && (value.length !== 12 || isNaN(value))) {
+        const popup = document.createElement('div');
+        popup.textContent = "⚠️ LRN must be exactly 12 digits.";
+        popup.style.position = "fixed";
+        popup.style.top = "50%";
+        popup.style.left = "50%";
+        popup.style.transform = "translate(-50%, -50%)";
+        popup.style.background = "#ffcccc";
+        popup.style.color = "#990000";
+        popup.style.padding = "12px 20px";
+        popup.style.border = "2px solid #cc0000";
+        popup.style.borderRadius = "8px";
+        popup.style.fontWeight = "700";
+        popup.style.fontSize = "14px";
+        popup.style.boxShadow = "0 4px 10px rgba(0,0,0,0.25)";
+        popup.style.zIndex = "9999";
+        document.body.appendChild(popup);
+
+        setTimeout(() => {
+          popup.remove();
+          try { el.focus(); } catch (e) {}
+        }, 2000);
+      }
+    }
+
+    // Compute BMI for a row; height is cm, weight is kg
+    function computeBMIFromRow(row) {
+      const weightInput = row.querySelector('.weight-input');
+      const heightInput = row.querySelector('.height-input');
+      const bmiCell = row.querySelector('.bmi-cell');
+      
+      const weight = parseFloat(weightInput?.value);
+      const height = parseFloat(heightInput?.value);
+
+      if (!weight || !height || weight <= 0 || height <= 0) {
+        bmiCell.textContent = "–";
+        bmiCell.style.color = "#333"; // Reset color
+        return { bmi: '', category: '' };
+      }
+
+      const bmi = weight / ((height / 100) * (height / 100));
+      let category = "";
+      let color = "";
+
+      // Determine BMI category and color
+      if (bmi < 18.5) {
+        category = "Underweight";
+        color = "#e67e22"; // Orange
+      } else if (bmi < 25) {
+        category = "Normal";
+        color = "#27ae60"; // Green
+      } else if (bmi < 30) {
+        category = "Overweight"; 
+        color = "#e74c3c"; // Red
+      } else {
+        category = "Obese";
+        color = "#c0392b"; // Dark red
+      }
+
+      // Update BMI cell content and styling
+      bmiCell.textContent = `${bmi.toFixed(1)}\n(${category})`;
+      bmiCell.style.color = color;
+      bmiCell.style.fontWeight = "bold";
+      bmiCell.style.whiteSpace = "pre-line"; // Allow line break between number and category
+
+      return { bmi: bmi.toFixed(1), category };
+    }
+
+    function addNutritionRow() {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td><input type="number" disabled></td>
+        <td><input type="text" class="input-field lrn-input" placeholder="LRN" oninput="sanitizeLRNInput(this)" onblur="validateLRNOnBlur(this)"></td>
+        <td>
+          <div class="name-inputs">
+            <input type="text" class="family-name" placeholder="Family Name" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+            <input type="text" class="given-name" placeholder="Given Name" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+            <input type="text" class="middle-name" placeholder="Middle Name" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+          </div>
+        </td>
+        <td>
+          <select class="input-field sex-select">
+            <option value=""></option>
+            <option>Male</option>
+            <option>Female</option>
+          </select>
+        </td>
+        <td><input type="date" class="input-field" onchange="calculateNutritionAge(this)"></td>
+        <td><input type="number" class="input-field age-input" min="0" max="30" step="1"></td>
+        <td><input type="number" class="input-field weight-input" step="0.01" min="0" placeholder="kg" oninput="computeBMIFromRow(this.closest('tr'));"></td>
+        <td><input type="number" class="input-field height-input" step="0.1" min="0" placeholder="cm" oninput="computeBMIFromRow(this.closest('tr'))"><span class="bmi-display"></span></td>
+        <td class="bmi-cell">–</td>`;
+      nutritionTableBody.appendChild(row);
+      updateNutritionNumbers();
+    }
+
+    function resetNutritionRows() {
+      const nutritionTableBody = document.querySelector("#nutritionTable tbody");
+      if (!confirm("⚠️ This will clear all nutrition rows. Continue?")) return;
+      nutritionTableBody.innerHTML = "";
+      for (let i = 0; i < 10; i++) addNutritionRow();
+    }
+
+    function checkLastNutritionRow(input) {
+      const nutritionTableBody = document.querySelector("#nutritionTable tbody");
+      const rows = nutritionTableBody.querySelectorAll("tr");
+      if (rows.length === 0) {
+        addNutritionRow();
+        return;
+      }
+      if (input.closest("tr") === rows[rows.length - 1]) addNutritionRow();
+    }
+
+    function calculateNutritionAge(birthInput) {
+      if (!birthInput.value) return;
+      const birthDate = new Date(birthInput.value);
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
+      const ageInput = birthInput.parentElement.nextElementSibling.querySelector("input");
+      if (ageInput) ageInput.value = age;
+    }
+
+    function updateNutritionNumbers() {
+      const nutritionTableBody = document.querySelector("#nutritionTable tbody");
+      const rows = nutritionTableBody.querySelectorAll("tr");
+      let count = 1;
+      rows.forEach(row => {
+        const family = row.cells[2].querySelector('.family-name')?.value.trim() || '';
+        const given = row.cells[2].querySelector('.given-name')?.value.trim() || '';
+        const namePresent = family || given;
+        const noInput = row.cells[0].querySelector("input");
+        if (namePresent) {
+          noInput.value = count++;
+        } else {
+          noInput.value = "";
+        }
+      });
+    }
+
+    function saveNutritionToExcel() {
+      updateNutritionNumbers();
+      const grade = document.getElementById("hdrGrade").innerText.trim();
+      const date = document.getElementById("hdrDate").innerText.trim();
+      const adviser = document.getElementById("hdrAdviser").innerText.trim();
+
+      const rows = [
+        ["Grade & Section", grade],
+        ["Date Accomplished", date],
+        ["Name of Adviser", adviser],
+        [],
+        ["No.", "LRN", "Family Name","Given Name","Middle Name","Sex", "Birthdate", "Age", "Weight (kg)", "Height (cm)", "BMI", "BMI Category", "4Ps"]
+      ];
+
+      const trs = nutritionTableBody.querySelectorAll("tr");
+      trs.forEach(tr => {
+        const family = tr.cells[2].querySelector('.family-name')?.value.trim();
+        const given = tr.cells[2].querySelector('.given-name')?.value.trim();
+        const middle = tr.cells[2].querySelector('.middle-name')?.value.trim();
+        const lrn = tr.cells[1].querySelector('input')?.value.trim();
+        // Only include if there's a name or LRN
+        if (lrn || family || given) {
+          const sex = tr.cells[3].querySelector('select')?.value || "";
+          const birthdate = tr.cells[4].querySelector('input')?.value || "";
+          const age = tr.cells[5].querySelector('input')?.value || "";
+          const weight = tr.cells[6].querySelector('input')?.value || "";
+          const height = tr.cells[7].querySelector('input')?.value || "";
+          // compute BMI if possible
+          const bmiResult = computeBMIFromRow(tr);
+          const bmi = bmiResult.bmi || "";
+          const bmiCat = bmiResult.category || "";
+          rows.push([tr.cells[0].querySelector('input')?.value || "", lrn, family, given, middle, sex, birthdate, age, weight, height, bmi, bmiCat, tr.cells[8].querySelector('select')?.value || ""]);
+        }
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+
+      // Auto width
+      const colWidths = [];
+      rows.forEach(r => r.forEach((cell, i) => {
+        const len = cell ? cell.toString().length : 10;
+        colWidths[i] = Math.max(colWidths[i] || 10, len);
+      }));
+      ws["!cols"] = colWidths.map(w => ({ wch: w + 2 }));
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Nutritional Status");
+
+      let base = `${currentGrade.replace(/\s/g,'_')}_${currentSection.replace(/\s/g,'_')}_nutrition`;
+      const fileName = (prompt("Enter file name:", base) || base) + ".xlsx";
+      XLSX.writeFile(wb, fileName);
+    }
+
+    function loadNutritionFromStorage() {
+      const grade = document.getElementById("gradeSelect").value;
+      const section = document.getElementById("sectionSelect").value;
+      const nutritionTableBody = document.querySelector("#nutritionTable tbody");
+      nutritionTableBody.innerHTML = "";
+
+      const nutritionData = JSON.parse(localStorage.getItem(`nutrition_${grade}_${section}`) || "[]");
+      nutritionData.forEach((rowData, idx) => {
+        const row = document.createElement("tr");
+        // keep 9 cells
+        row.innerHTML = `
+          <td><input type="number" disabled value="${idx + 1}"></td>
+          <td><input type="text" value="${rowData.lrn || ""}" class="lrn-input" placeholder="LRN" oninput="sanitizeLRNInput(this)" onblur="validateLRNOnBlur(this)"></td>
+          <td>
+            <div class="name-inputs">
+              <input type="text" class="family-name" placeholder="Family" value="" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+              <input type="text" class="given-name" placeholder="Given" value="" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+              <input type="text" class="middle-name" placeholder="Middle" value="" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+            </div>
+          </td>
+          <td>
+            <select class="sex-select">
+              <option></option>
+              <option>Male</option>
+              <option>Female</option>
+            </select>
+          </td>
+          <td><input type="date" value="${rowData.birthdate || ""}" onchange="calculateNutritionAge(this)"></td>
+          <td><input type="number" value="${rowData.age || ""}" min="0" max="30"></td>
+          <td><input type="number" step="0.01" min="0" placeholder="kg" value="${rowData.weight || ""}" class="weight-input" oninput="computeBMIFromRow(this.closest('tr'))"></td>
+          <td><input type="number" step="0.1" min="0" placeholder="cm" value="${rowData.height || ""}" class="height-input" oninput="computeBMIFromRow(this.closest('tr'))"><span class="bmi-display"></span></td>
+          <td class="bmi-cell">–</td>`;
+        nutritionTableBody.appendChild(row);
+
+        // Fill name fields: prefer new stored fields, else try to split older single string
+        if (rowData.familyName || rowData.givenName || rowData.middleName) {
+          row.querySelector('.family-name').value = rowData.familyName || "";
+          row.querySelector('.given-name').value = rowData.givenName || "";
+          row.querySelector('.middle-name').value = rowData.middleName || "";
+        } else if (rowData.name) {
+          const nm = rowData.name.trim();
+          if (nm.includes(',')) {
+            // assume "Family, Given Middle"
+            const parts = nm.split(',');
+            row.querySelector('.family-name').value = parts[0].trim();
+            const rest = (parts[1] || '').trim().split(/\s+/);
+            row.querySelector('.given-name').value = rest.slice(0, rest.length-1).join(' ') || rest[0] || '';
+            row.querySelector('.middle-name').value = rest.length>1 ? rest.slice(-1)[0] : '';
+          } else {
+            // assume space-separated: Family Given Middle...
+            const tokens = nm.split(/\s+/);
+            if (tokens.length === 1) {
+              row.querySelector('.family-name').value = tokens[0];
+            } else if (tokens.length === 2) {
+              row.querySelector('.family-name').value = tokens[0];
+              row.querySelector('.given-name').value = tokens[1];
+            } else {
+              row.querySelector('.family-name').value = tokens[0];
+              row.querySelector('.middle-name').value = tokens.slice(-1)[0];
+              row.querySelector('.given-name').value = tokens.slice(1, -1).join(' ');
+            }
+          }
+        }
+
+        // set selects
+        row.querySelectorAll('select')[0].value = rowData.sex || "";
+        row.querySelectorAll('select')[1].value = rowData.fourPs || "";
+
+        // compute BMI if data present
+        computeBMIFromRow(row);
+      });
+
+      // Always add one blank row at the end
+      const blankRow = document.createElement("tr");
+      blankRow.innerHTML = `
+        <td><input type="number" disabled value="${nutritionData.length + 1}"></td>
+        <td><input type="text" placeholder="LRN" class="lrn-input" oninput="sanitizeLRNInput(this)" onblur="validateLRNOnBlur(this)"></td>
+        <td>
+          <div class="name-inputs">
+            <input type="text" class="family-name" placeholder="Family" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+            <input type="text" class="given-name" placeholder="Given" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+            <input type="text" class="middle-name" placeholder="Middle" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+          </div>
+        </td>
+        <td>
+          <select class="sex-select">
+            <option></option>
+            <option>Male</option>
+            <option>Female</option>
+          </select>
+        </td>
+        <td><input type="date" onchange="calculateNutritionAge(this)"></td>
+        <td><input type="number" min="0" max="30"></td>
+        <td><input type="number" step="0.01" min="0" placeholder="kg" class="weight-input" oninput="computeBMIFromRow(this.closest('tr'))"></td>
+        <td><input type="number" step="0.1" min="0" placeholder="cm" class="height-input" oninput="computeBMIFromRow(this.closest('tr'))"><span class="bmi-display"></span></td>
+        <td class="bmi-cell">–</td>`;
+      nutritionTableBody.appendChild(blankRow);
+    }
+
+    // Attach auto-save to all nutrition inputs/selects
+    function attachNutritionAutoSave() {
+      const nutritionTableBody = document.querySelector("#nutritionTable tbody");
+      nutritionTableBody.addEventListener("input", autoSaveNutrition);
+      nutritionTableBody.addEventListener("change", autoSaveNutrition);
+    }
+
+    function autoSaveNutrition() {
+      const nutritionTableBody = document.querySelector("#nutritionTable tbody");
+      const nutritionData = [];
+      const rows = nutritionTableBody.querySelectorAll("tr");
+      rows.forEach(row => {
+        // read values by cells to avoid ordering issues
+        const lrn = row.cells[1].querySelector('input')?.value.trim();
+        const family = row.cells[2].querySelector('.family-name')?.value.trim();
+        const given = row.cells[2].querySelector('.given-name')?.value.trim();
+        const middle = row.cells[2].querySelector('.middle-name')?.value.trim();
+        const sex = row.cells[3].querySelector('select')?.value || "";
+        const birthdate = row.cells[4].querySelector('input')?.value || "";
+        const age = row.cells[5].querySelector('input')?.value || "";
+        const weight = row.cells[6].querySelector('input')?.value || "";
+        const height = row.cells[7].querySelector('input')?.value || "";
+        const fourPs = row.cells[8].querySelector('select')?.value || "";
+
+        // compute BMI
+        const bmiResult = computeBMIFromRow(row);
+        const bmi = bmiResult.bmi || "";
+        const bmiCat = bmiResult.category || "";
+
+        // Only save rows with at least LRN or a name
+        if (lrn || family || given) {
+          nutritionData.push({
+            lrn,
+            familyName: family,
+            givenName: given,
+            middleName: middle,
+            sex,
+            birthdate,
+            age,
+            weight,
+            height,
+            bmi,
+            bmiCategory: bmiCat,
+
+          });
+        }
+      });
+      localStorage.setItem(getNutritionKey(), JSON.stringify(nutritionData));
+    }
+
+    function autoLoadNutrition() {
+      const nutritionTableBody = document.querySelector("#nutritionTable tbody");
+      const nutritionData = JSON.parse(localStorage.getItem(getNutritionKey()) || "[]");
+      nutritionTableBody.innerHTML = "";
+      nutritionData.forEach((rowData, idx) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td><input type="number" disabled value="${idx + 1}"></td>
+          <td><input type="text" value="${rowData.lrn || ""}" placeholder="LRN" class="lrn-input" oninput="sanitizeLRNInput(this)" onblur="validateLRNOnBlur(this)"></td>
+          <td>
+            <div class="name-inputs">
+              <input type="text" class="family-name" placeholder="Family" value="${rowData.familyName || ""}" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+              <input type="text" class="given-name" placeholder="Given" value="${rowData.givenName || ""}" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+              <input type="text" class="middle-name" placeholder="Middle" value="${rowData.middleName || ""}" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+            </div>
+          </td>
+          <td>
+            <select class="sex-select">
+              <option></option>
+              <option>Male</option>
+              <option>Female</option>
+            </select>
+          </td>
+          <td><input type="date" value="${rowData.birthdate || ""}" onchange="calculateNutritionAge(this)"></td>
+          <td><input type="number" value="${rowData.age || ""}" min="0" max="30"></td>
+          <td><input type="number" step="0.01" min="0" placeholder="kg" value="${rowData.weight || ""}" class="weight-input" oninput="computeBMIFromRow(this.closest('tr'))"></td>
+          <td><input type="number" step="0.1" min="0" placeholder="cm" value="${rowData.height || ""}" class="height-input" oninput="computeBMIFromRow(this.closest('tr'))"><span class="bmi-display"></span></td>
+          <td class="bmi-cell">–</td>`;
+        nutritionTableBody.appendChild(row);
+
+        row.querySelectorAll('select')[0].value = rowData.sex || "";
+        row.querySelectorAll('select')[1].value = rowData.fourPs || "";
+
+        // If name fields were not present (older data), try to split single name string
+        if ((!rowData.familyName && !rowData.givenName && !rowData.middleName) && rowData.name) {
+          const nm = rowData.name.trim();
+          const familyEl = row.querySelector('.family-name');
+          const givenEl = row.querySelector('.given-name');
+          const middleEl = row.querySelector('.middle-name');
+          if (nm.includes(',')) {
+            const parts = nm.split(',');
+            familyEl.value = parts[0].trim();
+            givenEl.value = rest.slice(0, rest.length-1).join(' ') || rest[0] || '';
+            middleEl.value = rest.length>1 ? rest.slice(-1)[0] : '';
+          } else {
+            const tokens = nm.split(/\s+/);
+            if (tokens.length === 1) {
+              familyEl.value = tokens[0];
+            } else if (tokens.length === 2) {
+              familyEl.value = tokens[0];
+              givenEl.value = tokens[1];
+            } else {
+              familyEl.value = tokens[0];
+              middleEl.value = tokens.slice(-1)[0];
+              givenEl.value = tokens.slice(1, -1).join(' ');
+            }
+          }
+        }
+
+        // compute BMI display
+        computeBMIFromRow(row);
+      });
+
+      // Always add one blank row at the end
+      const blankRow = document.createElement("tr");
+      blankRow.innerHTML = `
+        <td><input type="number" disabled value="${nutritionData.length + 1}"></td>
+        <td><input type="text" placeholder="LRN" class="lrn-input" oninput="sanitizeLRNInput(this)" onblur="validateLRNOnBlur(this)"></td>
+        <td>
+          <div class="name-inputs">
+            <input type="text" class="family-name" placeholder="Family" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+            <input type="text" class="given-name" placeholder="Given" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+            <input type="text" class="middle-name" placeholder="Middle" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+          </div>
+        </td>
+        <td>
+          <select class="sex-select">
+            <option></option>
+            <option>Male</option>
+            <option>Female</option>
+          </select>
+        </td>
+        <td><input type="date" onchange="calculateNutritionAge(this)"></td>
+        <td><input type="number" min="0" max="30"></td>
+        <td><input type="number" step="0.01" min="0" placeholder="kg" class="weight-input" oninput="computeBMIFromRow(this.closest('tr'))"></td>
+        <td><input type="number" step="0.1" min="0" placeholder="cm" class="height-input" oninput="computeBMIFromRow(this.closest('tr'))"><span class="bmi-display"></span></td>
+        <td class="bmi-cell">–</td>`;
+      nutritionTableBody.appendChild(blankRow);
+    }
+
+    // Manual save button for nutritional status (works for both admin and teacher)
+    function manualSaveNutritionList() {
+      const nutritionTableBody = document.querySelector("#nutritionTable tbody");
+      const nutritionData = [];
+      const rows = nutritionTableBody.querySelectorAll("tr");
+      rows.forEach(row => {
+        const lrn = row.cells[1].querySelector('input')?.value.trim();
+        const family = row.cells[2].querySelector('.family-name')?.value.trim();
+        const given = row.cells[2].querySelector('.given-name')?.value.trim();
+        const middle = row.cells[2].querySelector('.middle-name')?.value.trim();
+        const sex = row.cells[3].querySelector('select')?.value || "";
+        const birthdate = row.cells[4].querySelector('input')?.value || "";
+        const age = row.cells[5].querySelector('input')?.value || "";
+        const weight = row.cells[6].querySelector('input')?.value || "";
+        const height = row.cells[7].querySelector('input')?.value || "";
+        const fourPs = row.cells[8].querySelector('select')?.value || "";
+
+        // Only save rows with at least LRN or name
+        if (lrn || family || given) {
+          const bmiResult = computeBMIFromRow(row);
+          nutritionData.push({
+            lrn,
+            familyName: family,
+            givenName: given,
+            middleName: middle,
+            sex,
+            birthdate,
+            age,
+            weight,
+            height,
+            bmi: bmiResult.bmi || "",
+            bmiCategory: bmiResult.category || "",
+            fourPs
+          });
+        }
+      });
+
+      // Use shared key for both admin and teacher
+      let grade = document.getElementById("gradeSelect")?.value || document.getElementById("hdrGrade")?.innerText.split(" - ")[0] || localStorage.getItem("grade") || "Unknown Grade";
+      let section = document.getElementById("sectionSelect")?.value || document.getElementById("hdrGrade")?.innerText.split(" - ")[1] || localStorage.getItem(`currentSection_${grade}`) || "Section A";
+      localStorage.setItem(`nutrition_${grade}_${section}`, JSON.stringify(nutritionData));
+      alert("Nutrition list saved!");
+    }
+
+    function getNutritionKey() {
+      let grade = document.getElementById("gradeSelect")?.value || document.getElementById("hdrGrade")?.innerText.split(" - ")[0] || localStorage.getItem("grade") || "Unknown Grade";
+      let section = document.getElementById("sectionSelect")?.value || document.getElementById("hdrGrade")?.innerText.split(" - ")[1] || localStorage.getItem(`currentSection_${grade}`) || "Section A";
+      return `nutrition_${grade}_${section}`;
+    }
+
+    // ---------- INIT ----------
+    window.addEventListener('load', () => {
+      loadSections();
+      updateTitles();
+      loadSchedule();
+      loadStudents();
+      showSection('schedule');
+      // load nutrition and attach autosave
+      autoLoadNutrition();
+      attachNutritionAutoSave();
+    });
+
+    // Persist schedule edits on blur (optional)
+    document.addEventListener('focusout', (e) => {
+      if (e.target && e.target.closest('#scheduleTable') && (e.target.matches('input') || e.target.closest('[data-editable]'))) {
+        saveSchedule();
+      }
+    }, true);
+
+    // Logout confirmation
+    document.addEventListener("DOMContentLoaded", () => {
+      const logoutBtn = document.querySelector(".logout-btn");
+      if (logoutBtn) {
+        logoutBtn.addEventListener("click", function (e) {
+          if (!confirm("⚠️ Are you sure you want to log out?")) {
+            e.preventDefault();
+          }
+        });
+      }
+    });
+    function editSavedNutrition() {
+  const grade = document.getElementById("gradeSelect").value;
+  const section = document.getElementById("sectionSelect").value;
+  const key = `nutrition_${grade}_${section}`;
+  const nutritionData = JSON.parse(localStorage.getItem(key) || "[]");
+
+  if (!nutritionData.length) {
+    alert(`No saved nutrition data found for ${grade} - ${section}.`);
+    return;
+  }
+
+  if (!confirm(`Load saved nutrition data for ${grade} - ${section}? This will replace current entries.`)) return;
+
+  // replace table with saved data (editable)
+  nutritionTableBody.innerHTML = "";
+  nutritionData.forEach((rowData, idx) => {
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td><input type="number" disabled value="${idx + 1}"></td>
+      <td><input type="text" value="${rowData.lrn || ""}" class="lrn-input" placeholder="LRN" oninput="sanitizeLRNInput(this)" onblur="validateLRNOnBlur(this)"></td>
+      <td>
+        <div class="name-inputs">
+          <input type="text" class="family-name" placeholder="Family" value="${rowData.familyName || ""}" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+          <input type="text" class="given-name" placeholder="Given" value="${rowData.givenName || ""}" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+          <input type="text" class="middle-name" placeholder="Middle" value="${rowData.middleName || ""}" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+        </div>
+      </td>
+      <td>
+        <select class="input-field sex-select">
+          <option value=""></option>
+          <option>Male</option>
+          <option>Female</option>
+        </select>
+      </td>
+      <td><input type="date" value="${rowData.birthdate || ""}" onchange="calculateNutritionAge(this)"></td>
+      <td><input type="number" value="${rowData.age || ""}" min="0" max="30"></td>
+      <td><input type="number" step="0.01" min="0" placeholder="kg" value="${rowData.weight || ""}" class="weight-input" oninput="computeBMIFromRow(this.closest('tr'))"></td>
+      <td><input type="number" step="0.1" min="0" placeholder="cm" value="${rowData.height || ""}" class="height-input" oninput="computeBMIFromRow(this.closest('tr'))"></td>
+      <td class="bmi-cell">–</td>
+    `;
+    nutritionTableBody.appendChild(row);
+
+    // set sex select if present
+    row.querySelector('.sex-select').value = rowData.sex || "";
+
+    // compute BMI display for the row
+    computeBMIFromRow(row);
+  });
+
+  // add a blank row for new entries
+  const blankRow = document.createElement("tr");
+  blankRow.innerHTML = `
+    <td><input type="number" disabled value="${nutritionData.length + 1}"></td>
+    <td><input type="text" placeholder="LRN" class="lrn-input" oninput="sanitizeLRNInput(this)" onblur="validateLRNOnBlur(this)"></td>
+    <td>
+      <div class="name-inputs">
+        <input type="text" class="family-name" placeholder="Family" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+        <input type="text" class="given-name" placeholder="Given" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+        <input type="text" class="middle-name" placeholder="Middle" oninput="sanitizeNameInput(this); checkLastNutritionRow(this); updateNutritionNumbers();">
+      </div>
+    </td>
+    <td>
+      <select class="input-field sex-select">
+        <option value=""></option>
+        <option>Male</option>
+        <option>Female</option>
+      </select>
+    </td>
+    <td><input type="date" onchange="calculateNutritionAge(this)"></td>
+    <td><input type="number" min="0" max="30"></td>
+    <td><input type="number" step="0.01" min="0" placeholder="kg" class="weight-input" oninput="computeBMIFromRow(this.closest('tr'))"></td>
+    <td><input type="number" step="0.1" min="0" placeholder="cm" class="height-input" oninput="computeBMIFromRow(this.closest('tr'))"></td>
+    <td class="bmi-cell">–</td>
+  `;
+  nutritionTableBody.appendChild(blankRow);
+
+  updateNutritionNumbers();
+  // ensure autosave is active after loading
+  attachNutritionAutoSave();
+}
+  </script>
+</body>
+</html>
